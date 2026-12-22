@@ -21,12 +21,55 @@ bookSelect.addEventListener("change",()=>{chapter=1;drawText()});
 $("prevChapter").onclick=()=>{chapter=Math.max(1,chapter-1);drawText()};
 $("nextChapter").onclick=()=>{chapter++;drawText()};
 function setupCanvas(canvas){
- const ctx=canvas.getContext("2d");let drawing=false,last=null;
- const point=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,pressure:e.pressure||.5}};
- canvas.addEventListener("pointerdown",e=>{e.preventDefault();canvas.setPointerCapture(e.pointerId);drawing=true;last=point(e);history.push(ctx.getImageData(0,0,canvas.width,canvas.height));ctx.beginPath();ctx.moveTo(last.x,last.y);});
- canvas.addEventListener("pointermove",e=>{if(!drawing)return;e.preventDefault();let p=point(e);ctx.lineCap="round";ctx.lineJoin="round";ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.28):$("inkColor").value;ctx.lineWidth=Number($("inkWidth").value)*(currentTool==="marker"?4:1)*(e.pointerType==="pen"?(0.5+p.pressure):1);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x,p.y);last=p;});
- const end=()=>{if(!drawing)return;drawing=false;ctx.closePath();ctx.globalCompositeOperation="source-over";localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";};
- canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);
+ const ctx=canvas.getContext("2d");
+ let drawing=false,last=null,lastMid=null;
+ const point=e=>{
+   const r=canvas.getBoundingClientRect();
+   return {x:e.clientX-r.left,y:e.clientY-r.top,pressure:e.pressure>0?e.pressure:.5};
+ };
+ const widthFor=p=>{
+   const base=Number($("inkWidth").value);
+   return Math.max(.8,base*(currentTool==="marker"?2.4:1)*(p.pressure||.5));
+ };
+ const paintSegment=p=>{
+   if(!last){last=p;return;}
+   const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
+   ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
+   ctx.strokeStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.16):$("inkColor").value;
+   ctx.lineWidth=widthFor(p);ctx.lineCap="round";ctx.lineJoin="round";
+   ctx.beginPath();ctx.moveTo(last.x,last.y);
+   ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.stroke();
+   last=p;lastMid=mid;
+ };
+ canvas.addEventListener("pointerdown",e=>{
+   // Apple Pencil and mouse only; fingers remain free for scrolling.
+   if(e.pointerType==="touch")return;
+   e.preventDefault();canvas.setPointerCapture(e.pointerId);
+   drawing=true;activeCanvas=canvas;last=point(e);lastMid=null;
+   history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
+   ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
+   ctx.fillStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.16):$("inkColor").value;
+   ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.5,widthFor(last)/2),0,Math.PI*2);ctx.fill();
+ });
+ canvas.addEventListener("pointermove",e=>{
+   if(!drawing)return;e.preventDefault();
+   const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[e];
+   for(const sample of events)paintSegment(point(sample));
+ });
+ const finish=()=>{
+   if(!drawing)return;
+   if(last){
+     ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
+     ctx.strokeStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.16):$("inkColor").value;
+     ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";
+     ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
+     ctx.lineTo(last.x,last.y);ctx.stroke();
+   }
+   drawing=false;last=null;lastMid=null;ctx.globalCompositeOperation="source-over";
+   try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}
+   catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
+ };
+ canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
 }
 function hexToRgba(hex,a){let n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
 document.querySelectorAll("canvas").forEach(setupCanvas);
@@ -43,3 +86,38 @@ renderPrayers();
 $("installHelp").onclick=()=>$("installDialog").showModal();$("closeDialog").onclick=$("okDialog").onclick=()=>$("installDialog").close();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 drawText();
+
+// Private Datensicherung: alle lokalen Studienbibel-Daten exportieren/importieren.
+$("exportBackup").onclick=()=>{
+  const data={app:"Meine Studienbibel",version:1,createdAt:new Date().toISOString(),items:{}};
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);
+    if(key && key.startsWith("studyBible:")) data.items[key]=localStorage.getItem(key);
+  }
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`meine-studienbibel-sicherung-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  $("backupStatus").textContent="Sicherung erstellt. Speichere die JSON-Datei in der Dateien-App.";
+};
+$("importBackup").onclick=()=>$("backupFile").click();
+$("backupFile").addEventListener("change",async e=>{
+  const file=e.target.files && e.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.app!=="Meine Studienbibel" || !data.items || typeof data.items!=="object") throw new Error("Ungültige Sicherungsdatei");
+    if(!confirm("Die vorhandenen Studienbibel-Daten auf diesem Gerät werden durch die Sicherung ersetzt. Möchtest du fortfahren?")){e.target.value="";return;}
+    Object.keys(localStorage).filter(k=>k.startsWith("studyBible:")).forEach(k=>localStorage.removeItem(k));
+    for(const [key,value] of Object.entries(data.items)){
+      if(key.startsWith("studyBible:") && typeof value==="string") localStorage.setItem(key,value);
+    }
+    $("backupStatus").textContent="Sicherung wiederhergestellt. Die Studienbibel wird neu geladen …";
+    setTimeout(()=>location.reload(),700);
+  }catch(err){
+    $("backupStatus").textContent="Diese Datei konnte nicht als Studienbibel-Sicherung gelesen werden.";
+  }
+  e.target.value="";
+});

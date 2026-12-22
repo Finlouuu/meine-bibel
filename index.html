@@ -9,6 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="Studienbibel">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
   <title>Meine Studienbibel</title>
 </head>
@@ -64,7 +65,19 @@
         <label>Mein Gebet<textarea id="prayerBody" rows="8" placeholder="Schreibe dein Gebet ..."></textarea></label>
         <div class="journal-actions"><button id="savePrayer" class="primary">Gebet speichern</button><span id="journalStatus"></span></div>
       </div>
-      <h2>Meine Gebete</h2><div id="prayerList" class="prayer-list"></div>
+
+
+      <div class="journal-card backup-card">
+        <h2>Meine Datensicherung</h2>
+        <p>Speichere deine Bibelnotizen, Zeichnungen und Gebete als private Datei in der Dateien-App. Die Sicherung wird nicht automatisch ins Internet hochgeladen.</p>
+        <div class="backup-actions">
+          <button id="exportBackup" class="primary">Sicherung erstellen</button>
+          <button id="importBackup" class="tool">Sicherung wiederherstellen</button>
+          <input id="backupFile" type="file" accept="application/json,.json" hidden>
+        </div>
+        <small id="backupStatus" class="backup-status">Tipp: Bewahre die Sicherungsdatei an einem sicheren Ort auf.</small>
+      </div>
+\n      <h2>Meine Gebete</h2><div id="prayerList" class="prayer-list"></div>
     </section>
 
     <section id="communityView" class="view">
