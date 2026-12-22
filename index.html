@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9e5d8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Studienbibel">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Meine Studienbibel</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="leaf">✦</span><div><strong>Meine Studienbibel</strong><small>Raum für Wort & Gedanken</small></div></div>
+    <button id="installHelp" class="iconbtn" aria-label="App installieren" title="Zum Home-Bildschirm">＋</button>
+  </header>
+
+  <main>
+    <section id="bibleView" class="view active">
+      <div class="controls">
+        <label>Buch<select id="bookSelect"></select></label>
+        <div class="chapterControl"><button id="prevChapter" aria-label="Vorheriges Kapitel">‹</button><span id="chapterLabel">Kapitel 1</span><button id="nextChapter" aria-label="Nächstes Kapitel">›</button></div>
+      </div>
+      <div class="spread-wrap">
+        <div class="spread">
+          <article class="paper bible-paper">
+            <div class="page-heading"><span id="pageBook">PSALM</span><span id="pageChapter">23</span></div>
+            <h1 id="chapterTitle">Ein Psalm des Vertrauens</h1>
+            <div id="bibleText" class="bible-text"></div>
+            <p class="sample-note">Beispieltext zur Gestaltung · HFA-Text kann später lizenziert ergänzt werden.</p>
+            <canvas id="textCanvas" class="ink-layer" aria-label="Freie Schreibfläche über dem Bibeltext"></canvas>
+          </article>
+          <article class="paper margin-paper">
+            <div class="page-heading"><span>MEINE GEDANKEN</span><span>✧</span></div>
+            <p class="prompt">Was spricht mich heute an?</p>
+            <p class="prompt">Welche Fragen habe ich?</p>
+            <p class="prompt">Was möchte ich mitnehmen?</p>
+            <canvas id="marginCanvas" class="ink-layer" aria-label="Freie Schreibfläche für Randnotizen"></canvas>
+          </article>
+        </div>
+      </div>
+      <div class="tools">
+        <div class="toolrow">
+          <button class="tool active" data-tool="pen">✎ Stift</button>
+          <button class="tool" data-tool="marker">▰ Marker</button>
+          <button class="tool" data-tool="eraser">⌫ Radierer</button>
+          <button id="undoBtn" class="tool">↶ Zurück</button>
+        </div>
+        <div class="toolrow options">
+          <label>Farbe <input id="inkColor" type="color" value="#64775a"></label>
+          <label>Stärke <input id="inkWidth" type="range" min="1" max="18" value="3"></label>
+          <span id="saveStatus" class="save-status">Automatisch gespeichert</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="journalView" class="view">
+      <div class="section-intro"><span class="eyebrow">MEIN STILLER ORT</span><h1>Gebetstagebuch</h1><p>Gedanken, Bitten und Dankbarkeit – nur für dich auf diesem Gerät.</p></div>
+      <div class="journal-card">
+        <label>Überschrift<input id="prayerTitle" placeholder="Worum geht es heute?"></label>
+        <label>Mein Gebet<textarea id="prayerBody" rows="8" placeholder="Schreibe dein Gebet ..."></textarea></label>
+        <div class="journal-actions"><button id="savePrayer" class="primary">Gebet speichern</button><span id="journalStatus"></span></div>
+      </div>
+      <h2>Meine Gebete</h2><div id="prayerList" class="prayer-list"></div>
+    </section>
+
+    <section id="communityView" class="view">
+      <div class="section-intro"><span class="eyebrow">MITEINANDER ENTDECKEN</span><h1>Gemeinschaft</h1><p>Ein geschützter Ort für Gedanken zu Bibelstellen.</p></div>
+      <div class="journal-card"><div class="community-mark">❝</div><h2>Gedanken teilen</h2><p>Dieser Bereich ist vorbereitet. Für echte Beiträge anderer Menschen brauchen wir später Benutzerkonten, einen Server und Schutz vor unerwünschten Inhalten.</p></div>
+    </section>
+  </main>
+
+  <nav class="bottomnav">
+    <button class="navitem selected" data-view="bibleView"><span>▤</span>Bibel</button>
+    <button class="navitem" data-view="journalView"><span>♡</span>Gebete</button>
+    <button class="navitem" data-view="communityView"><span>☼</span>Gemeinschaft</button>
+  </nav>
+
+  <dialog id="installDialog">
+    <div class="dialog-inner"><button id="closeDialog" class="close">×</button><h2>Auf dem Home-Bildschirm ablegen</h2><p>In Safari auf das <strong>Teilen-Symbol</strong> tippen und anschließend <strong>„Zum Home-Bildschirm“</strong> wählen. Nach dem ersten Laden kann die App offline geöffnet werden.</p><button id="okDialog" class="primary">Alles klar</button></div>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
