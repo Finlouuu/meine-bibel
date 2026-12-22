@@ -21,7 +21,7 @@ bookSelect.addEventListener("change",()=>{chapter=1;drawText()});
 $("prevChapter").onclick=()=>{chapter=Math.max(1,chapter-1);drawText()};
 $("nextChapter").onclick=()=>{chapter++;drawText()};
 function setupCanvas(canvas){
- const ctx=canvas.getContext("2d");
+ const ctx=canvas.getContext("2d",{desynchronized:true});
  let drawing=false,last=null,lastMid=null;
  const point=e=>{
    const r=canvas.getBoundingClientRect();
@@ -29,30 +29,35 @@ function setupCanvas(canvas){
  };
  const widthFor=p=>{
    const base=Number($("inkWidth").value);
-   return Math.max(.8,base*(currentTool==="marker"?2.4:1)*(p.pressure||.5));
+   if(currentTool==="eraser")return Math.max(10,base*4.5);
+   if(currentTool==="marker")return Math.max(5,base*1.8);
+   return Math.max(1.25,base*(.72+(p.pressure||.5)*.56));
  };
+ const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.075):$("inkColor").value;
  const paintSegment=p=>{
    if(!last){last=p;return;}
    const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   ctx.strokeStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.16):$("inkColor").value;
+   ctx.strokeStyle=strokeColor();
    ctx.lineWidth=widthFor(p);ctx.lineCap="round";ctx.lineJoin="round";
    ctx.beginPath();ctx.moveTo(last.x,last.y);
    ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.stroke();
    last=p;lastMid=mid;
  };
  canvas.addEventListener("pointerdown",e=>{
-   // Apple Pencil and mouse only; fingers remain free for scrolling.
+   // Apple Pencil (pen) and mouse draw; finger gestures are not mistaken for ink.
    if(e.pointerType==="touch")return;
-   e.preventDefault();canvas.setPointerCapture(e.pointerId);
+   e.preventDefault();
+   try{canvas.setPointerCapture(e.pointerId);}catch(_){}
    drawing=true;activeCanvas=canvas;last=point(e);lastMid=null;
    history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   ctx.fillStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.16):$("inkColor").value;
-   ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.5,widthFor(last)/2),0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=strokeColor();
+   ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.7,widthFor(last)/2),0,Math.PI*2);ctx.fill();
  });
  canvas.addEventListener("pointermove",e=>{
-   if(!drawing)return;e.preventDefault();
+   if(!drawing)return;
+   e.preventDefault();
    const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[e];
    for(const sample of events)paintSegment(point(sample));
  });
@@ -60,8 +65,8 @@ function setupCanvas(canvas){
    if(!drawing)return;
    if(last){
      ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-     ctx.strokeStyle=currentTool==="marker"?hexToRgba($("inkColor").value,.16):$("inkColor").value;
-     ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";
+     ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);
+     ctx.lineCap="round";ctx.lineJoin="round";
      ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
      ctx.lineTo(last.x,last.y);ctx.stroke();
    }
@@ -69,11 +74,20 @@ function setupCanvas(canvas){
    try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}
    catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
  };
- canvas.addEventListener("pointerup",finish);canvas.addEventListener("pointercancel",finish);
+ canvas.addEventListener("pointerup",finish);
+ canvas.addEventListener("pointercancel",finish);
+ canvas.addEventListener("lostpointercapture",finish);
 }
 function hexToRgba(hex,a){let n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
 document.querySelectorAll("canvas").forEach(setupCanvas);
 document.querySelectorAll(".tool[data-tool]").forEach(btn=>btn.onclick=()=>{currentTool=btn.dataset.tool;document.querySelectorAll(".tool[data-tool]").forEach(x=>x.classList.toggle("active",x===btn));});
+document.querySelectorAll(".meaning-swatch").forEach(btn=>btn.onclick=()=>{
+  $("inkColor").value=btn.dataset.color;
+  document.querySelectorAll(".meaning-swatch").forEach(x=>x.classList.toggle("active",x===btn));
+}); 
+$("inkColor").addEventListener("input",()=>{
+  document.querySelectorAll(".meaning-swatch").forEach(x=>x.classList.toggle("active",x.dataset.color.toLowerCase()===$("inkColor").value.toLowerCase()));
+});
 $("undoBtn").onclick=()=>{if(!activeCanvas)return;const ctx=activeCanvas.getContext("2d");let snap=history.pop();if(snap)ctx.putImageData(snap,0,0);localStorage.setItem(storageKey(activeCanvas),activeCanvas.toDataURL("image/png"));};
 document.querySelectorAll("canvas").forEach(c=>c.addEventListener("pointerdown",()=>activeCanvas=c));
 document.querySelectorAll(".navitem").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".navitem").forEach(x=>x.classList.toggle("selected",x===btn));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===btn.dataset.view));});
