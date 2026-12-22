@@ -22,7 +22,7 @@ $("prevChapter").onclick=()=>{chapter=Math.max(1,chapter-1);drawText()};
 $("nextChapter").onclick=()=>{chapter++;drawText()};
 function setupCanvas(canvas){
  const ctx=canvas.getContext("2d",{desynchronized:true});
- let drawing=false,last=null,lastMid=null;
+ let drawing=false,last=null,lastMid=null,activePointerId=null;
  const point=e=>{
    const r=canvas.getBoundingClientRect();
    return {x:e.clientX-r.left,y:e.clientY-r.top,pressure:e.pressure>0?e.pressure:.5};
