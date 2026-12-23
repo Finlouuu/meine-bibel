@@ -17,3 +17,7 @@
 .import-progress{margin-top:12px}.progress-track{height:7px;background:#e8e4d8;border-radius:8px;overflow:hidden}.progress-track span{display:block;width:0;height:100%;background:var(--sage);transition:width .2s}.import-progress small{display:block;margin-top:8px;color:var(--sage-dark);font-size:11px;line-height:1.5}.bible-paper{overflow:visible;min-height:720px}.bible-text{padding-bottom:30px}.bible-text .verse{break-inside:avoid}.bible-text .verse sup{font-size:9px}.paper h1{font-size:18px}.controls{position:relative}
 
 .bible-footnotes{margin-top:18px;padding-top:9px;border-top:1px solid #e8e3d8;color:#777568;font:10px/1.55 'DM Sans',sans-serif}.bible-footnotes p{margin:0 0 5px}.bible-footnotes p::first-letter{font-weight:700}
+
+/* Auf der Bibelseite darf Safari Pencil-/Textauswahl nicht statt der Schreibfläche starten. */
+.paper,.paper *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
+.ink-layer{display:block;pointer-events:auto;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;touch-action:none!important;}

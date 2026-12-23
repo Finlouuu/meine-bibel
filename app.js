@@ -131,7 +131,7 @@ populateBooks();
 loadBible().then(data=>{if(data)applyBible(data);else drawText();}).catch(()=>drawText());
 
 function setupCanvas(canvas){
- const ctx=canvas.getContext("2d",{desynchronized:true});
+ const ctx=canvas.getContext("2d",{desynchronized:true,alpha:true});
  let drawing=false,last=null,lastMid=null,activePointerId=null;
  const point=e=>{
    const r=canvas.getBoundingClientRect();
@@ -141,46 +141,46 @@ function setupCanvas(canvas){
    const base=Number($("inkWidth").value);
    if(currentTool==="eraser")return Math.max(10,base*4.5);
    if(currentTool==="marker")return Math.max(5,base*1.8);
-   return Math.max(1.25,base*(.72+(p.pressure||.5)*.56));
+   // Weniger starke Druckschwankungen ergeben auf dem iPad gleichmäßigere Linien.
+   return Math.max(1.35,base*(.88+(p.pressure||.5)*.24));
  };
  const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.075):$("inkColor").value;
- const paintSegment=p=>{
+ const paintSample=p=>{
    if(!last){last=p;return;}
    const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   ctx.strokeStyle=strokeColor();
-   ctx.lineWidth=widthFor(p);ctx.lineCap="round";ctx.lineJoin="round";
-   ctx.beginPath();ctx.moveTo(last.x,last.y);
-   ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.stroke();
+   ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(p);
+   ctx.lineCap="round";ctx.lineJoin="round";
+   ctx.beginPath();
+   ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
+   // Quadratische Bézier-Kurve verbindet die Mittelpunkte weich und glättet Bögen.
+   ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);
+   ctx.stroke();
    last=p;lastMid=mid;
  };
  canvas.addEventListener("pointerdown",e=>{
-   // Apple Pencil (pen) and mouse draw; finger gestures are not mistaken for ink.
    if(e.pointerType==="touch")return;
-   e.preventDefault();
+   e.preventDefault();e.stopPropagation();
    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-   drawing=true;activeCanvas=canvas;last=point(e);lastMid=null;
+   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;
    history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   ctx.fillStyle=strokeColor();
-   ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.7,widthFor(last)/2),0,Math.PI*2);ctx.fill();
- });
+   ctx.fillStyle=strokeColor();ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.7,widthFor(last)/2),0,Math.PI*2);ctx.fill();
+ },{passive:false});
  canvas.addEventListener("pointermove",e=>{
-   if(!drawing)return;
-   e.preventDefault();
+   if(!drawing||e.pointerId!==activePointerId)return;
+   e.preventDefault();e.stopPropagation();
    const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[e];
-   for(const sample of events)paintSegment(point(sample));
- });
- const finish=()=>{
-   if(!drawing)return;
+   for(const sample of events)paintSample(point(sample));
+ },{passive:false});
+ const finish=e=>{
+   if(!drawing||(e&&e.pointerId!==activePointerId))return;
    if(last){
      ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-     ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);
-     ctx.lineCap="round";ctx.lineJoin="round";
-     ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
-     ctx.lineTo(last.x,last.y);ctx.stroke();
+     ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";
+     ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);ctx.lineTo(last.x,last.y);ctx.stroke();
    }
-   drawing=false;last=null;lastMid=null;ctx.globalCompositeOperation="source-over";
+   drawing=false;activePointerId=null;last=null;lastMid=null;ctx.globalCompositeOperation="source-over";
    try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}
    catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
  };
