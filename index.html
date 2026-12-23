@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=9">
   <title>Meine Studienbibel</title>
 </head>
 <body>
@@ -21,6 +21,17 @@
 
   <main>
     <section id="bibleView" class="view active">
+      <div class="journal-card local-bible-card">
+        <h2>Meine Bibel auf diesem iPad</h2>
+        <p>Importiere deine Bibel-PDF. Sie wird privat im Speicher dieses iPads abgelegt und nicht zu GitHub hochgeladen.</p>
+        <div class="backup-actions">
+          <button id="importBiblePdf" class="primary">Bibel-PDF auswählen</button>
+          <button id="openBiblePdf" class="tool" disabled>PDF öffnen</button>
+          <button id="removeBiblePdf" class="tool" disabled>PDF entfernen</button>
+          <input id="biblePdfFile" type="file" accept="application/pdf,.pdf" hidden>
+        </div>
+        <small id="biblePdfStatus" class="backup-status">Noch keine Bibel-PDF auf diesem Gerät gespeichert.</small>
+      </div>
       <div class="controls">
         <label>Buch<select id="bookSelect"></select></label>
         <div class="chapterControl"><button id="prevChapter" aria-label="Vorheriges Kapitel">‹</button><span id="chapterLabel">Kapitel 1</span><button id="nextChapter" aria-label="Nächstes Kapitel">›</button></div>
@@ -44,14 +55,14 @@
         </div>
       </div>
       <div class="tools">
-        <div class="palette-heading">FARBEN &amp; BEDEUTUNG</div>
-        <div class="meaning-palette" id="meaningPalette">
-          <button class="meaning-swatch active" data-color="#64775a" title="Jesus"><i style="--swatch:#64775a"></i><span>Jesus</span></button>
-          <button class="meaning-swatch" data-color="#6b91b8" title="Gott"><i style="--swatch:#6b91b8"></i><span>Gott</span></button>
-          <button class="meaning-swatch" data-color="#d2ad52" title="Verheißungen"><i style="--swatch:#d2ad52"></i><span>Verheißung</span></button>
-          <button class="meaning-swatch" data-color="#927bb4" title="Gebet"><i style="--swatch:#927bb4"></i><span>Gebet</span></button>
-          <button class="meaning-swatch" data-color="#c97983" title="Liebe"><i style="--swatch:#c97983"></i><span>Liebe</span></button>
-          <button class="meaning-swatch" data-color="#c88755" title="Auftrag"><i style="--swatch:#c88755"></i><span>Auftrag</span></button>
+        <div class="palette-heading" style="display:block!important;visibility:visible!important;opacity:1!important;text-align:center;font-size:11px;font-weight:700;letter-spacing:1.2px;color:#686657;margin:8px 0;">FARBEN &amp; BEDEUTUNG</div>
+        <div class="meaning-palette" id="meaningPalette" style="display:flex!important;visibility:visible!important;opacity:1!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:0 auto 10px;padding:4px;">
+          <button class="meaning-swatch active" data-color="#64775a" title="Jesus" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#64775a;"></i><span>Jesus</span></button>
+          <button class="meaning-swatch" data-color="#6b91b8" title="Gott" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#6b91b8;"></i><span>Gott</span></button>
+          <button class="meaning-swatch" data-color="#d2ad52" title="Verheißungen" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#d2ad52;"></i><span>Verheißung</span></button>
+          <button class="meaning-swatch" data-color="#927bb4" title="Gebet" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#927bb4;"></i><span>Gebet</span></button>
+          <button class="meaning-swatch" data-color="#c97983" title="Liebe" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#c97983;"></i><span>Liebe</span></button>
+          <button class="meaning-swatch" data-color="#c88755" title="Auftrag" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#c88755;"></i><span>Auftrag</span></button>
         </div>
         <div class="toolrow">
           <button class="tool active" data-tool="pen">✎ Stift</button>
@@ -101,9 +112,16 @@
     <button class="navitem" data-view="communityView"><span>☼</span>Gemeinschaft</button>
   </nav>
 
+  <dialog id="biblePdfDialog" class="pdf-dialog">
+    <div class="dialog-inner pdf-dialog-inner">
+      <div class="pdf-toolbar"><strong>Meine Bibel-PDF</strong><button id="closeBiblePdf" class="close" aria-label="PDF schließen">×</button></div>
+      <iframe id="biblePdfFrame" title="Meine gespeicherte Bibel-PDF"></iframe>
+    </div>
+  </dialog>
+
   <dialog id="installDialog">
     <div class="dialog-inner"><button id="closeDialog" class="close">×</button><h2>Auf dem Home-Bildschirm ablegen</h2><p>In Safari auf das <strong>Teilen-Symbol</strong> tippen und anschließend <strong>„Zum Home-Bildschirm“</strong> wählen. Nach dem ersten Laden kann die App offline geöffnet werden.</p><button id="okDialog" class="primary">Alles klar</button></div>
   </dialog>
-  <script src="app.js"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

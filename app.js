@@ -97,6 +97,23 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function savePrayers(){localStorage.setItem("studyBible:prayers",JSON.stringify(prayers));renderPrayers();}
 $("savePrayer").onclick=()=>{let body=$("prayerBody").value.trim();if(!body)return;$("journalStatus").textContent="Gespeichert";prayers.unshift({title:$("prayerTitle").value,body,date:new Date().toLocaleDateString("de-DE")});savePrayers();$("prayerTitle").value="";$("prayerBody").value="";};
 renderPrayers();
+
+// Bibel-PDF privat auf diesem Gerät speichern (IndexedDB, nicht in GitHub-Dateien).
+const PDF_DB="meine-studienbibel-private", PDF_STORE="documents", PDF_KEY="bible-pdf";
+let currentPdfUrl=null;
+function openPdfDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PDF_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(PDF_STORE))req.result.createObjectStore(PDF_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function pdfDb(action,value){const db=await openPdfDb();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,"readwrite");const store=tx.objectStore(PDF_STORE);let req;if(action==="put")req=store.put(value,PDF_KEY);else if(action==="delete")req=store.delete(PDF_KEY);else req=store.get(PDF_KEY);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error);};});}
+const pdfInput=$("biblePdfFile"),pdfStatus=$("biblePdfStatus"),openPdfBtn=$("openBiblePdf"),removePdfBtn=$("removeBiblePdf"),pdfDialog=$("biblePdfDialog"),pdfFrame=$("biblePdfFrame");
+function setPdfState(hasPdf,name){openPdfBtn.disabled=!hasPdf;removePdfBtn.disabled=!hasPdf;pdfStatus.textContent=hasPdf?`Auf diesem iPad gespeichert: ${name||"Bibel.pdf"}. Du kannst sie auch offline öffnen.`:"Noch keine Bibel-PDF auf diesem Gerät gespeichert.";}
+async function refreshPdfState(){try{const saved=await pdfDb("get");setPdfState(!!saved,saved?.name);}catch(e){pdfStatus.textContent="Der lokale Speicher konnte nicht geöffnet werden. Bitte prüfe Safari-Einstellungen.";}}
+$("importBiblePdf").onclick=()=>pdfInput.click();
+pdfInput.addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){pdfStatus.textContent="Bitte wähle eine PDF-Datei aus.";return;}pdfStatus.textContent="Die Bibel-PDF wird auf diesem iPad gespeichert …";try{await pdfDb("put",{blob:file,name:file.name,size:file.size,savedAt:new Date().toISOString()});setPdfState(true,file.name);pdfStatus.textContent=`${file.name} wurde privat auf diesem iPad gespeichert. Du kannst sie jetzt auch offline öffnen.`;}catch(err){pdfStatus.textContent="Speichern fehlgeschlagen. Möglicherweise ist nicht genügend Gerätespeicher frei.";}pdfInput.value="";});
+openPdfBtn.onclick=async()=>{try{const saved=await pdfDb("get");if(!saved?.blob){setPdfState(false);return;}if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=URL.createObjectURL(saved.blob);pdfFrame.src=currentPdfUrl;pdfDialog.showModal();}catch(e){pdfStatus.textContent="Die gespeicherte PDF konnte nicht geöffnet werden.";}};
+function closePdf(){if(pdfDialog.open)pdfDialog.close();pdfFrame.removeAttribute("src");if(currentPdfUrl){URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=null;}}
+$("closeBiblePdf").onclick=closePdf;pdfDialog.addEventListener("click",e=>{if(e.target===pdfDialog)closePdf();});
+removePdfBtn.onclick=async()=>{if(!confirm("Möchtest du die gespeicherte Bibel-PDF wirklich von diesem iPad entfernen?"))return;try{closePdf();await pdfDb("delete");setPdfState(false);}catch(e){pdfStatus.textContent="Die PDF konnte nicht entfernt werden.";}};
+refreshPdfState();
+
 $("installHelp").onclick=()=>$("installDialog").showModal();$("closeDialog").onclick=$("okDialog").onclick=()=>$("installDialog").close();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 drawText();
