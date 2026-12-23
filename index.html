@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
   <title>Meine Studienbibel</title>
 </head>
 <body>
@@ -22,15 +22,14 @@
   <main>
     <section id="bibleView" class="view active">
       <div class="journal-card local-bible-card">
-        <h2>Meine Bibel auf diesem iPad</h2>
-        <p>Importiere deine Bibel-PDF. Sie wird privat im Speicher dieses iPads abgelegt und nicht zu GitHub hochgeladen.</p>
+        <h2>Deine Bibel einrichten</h2>
+        <p>Wähle deine Bibel-PDF einmal aus. Die App liest die Texte aus und ordnet sie Büchern, Kapiteln und Versen zu. Danach erscheinen sie direkt im Studienbibel-Layout – zum Schreiben und Markieren. Die PDF und die erkannten Texte bleiben auf diesem iPad.</p>
         <div class="backup-actions">
-          <button id="importBiblePdf" class="primary">Bibel-PDF auswählen</button>
-          <button id="openBiblePdf" class="tool" disabled>PDF öffnen</button>
-          <button id="removeBiblePdf" class="tool" disabled>PDF entfernen</button>
+          <button id="importBiblePdf" class="primary">Bibel jetzt einlesen</button>
           <input id="biblePdfFile" type="file" accept="application/pdf,.pdf" hidden>
         </div>
-        <small id="biblePdfStatus" class="backup-status">Noch keine Bibel-PDF auf diesem Gerät gespeichert.</small>
+        <div id="bibleImportProgress" class="import-progress" hidden><div class="progress-track"><span id="bibleProgressBar"></span></div><small id="biblePdfStatus">Vorbereitung …</small></div>
+        <small id="biblePdfStatusIdle" class="backup-status">Noch keine Bibel eingelesen. Deine bisherigen Notizen bleiben erhalten.</small>
       </div>
       <div class="controls">
         <label>Buch<select id="bookSelect"></select></label>
@@ -42,7 +41,7 @@
             <div class="page-heading"><span id="pageBook">PSALM</span><span id="pageChapter">23</span></div>
             <h1 id="chapterTitle">Ein Psalm des Vertrauens</h1>
             <div id="bibleText" class="bible-text"></div>
-            <p class="sample-note">Beispieltext zur Gestaltung · HFA-Text kann später lizenziert ergänzt werden.</p>
+            
             <canvas id="textCanvas" class="ink-layer" aria-label="Freie Schreibfläche über dem Bibeltext"></canvas>
           </article>
           <article class="paper margin-paper">
@@ -112,12 +111,6 @@
     <button class="navitem" data-view="communityView"><span>☼</span>Gemeinschaft</button>
   </nav>
 
-  <dialog id="biblePdfDialog" class="pdf-dialog">
-    <div class="dialog-inner pdf-dialog-inner">
-      <div class="pdf-toolbar"><strong>Meine Bibel-PDF</strong><button id="closeBiblePdf" class="close" aria-label="PDF schließen">×</button></div>
-      <iframe id="biblePdfFrame" title="Meine gespeicherte Bibel-PDF"></iframe>
-    </div>
-  </dialog>
 
   <dialog id="installDialog">
     <div class="dialog-inner"><button id="closeDialog" class="close">×</button><h2>Auf dem Home-Bildschirm ablegen</h2><p>In Safari auf das <strong>Teilen-Symbol</strong> tippen und anschließend <strong>„Zum Home-Bildschirm“</strong> wählen. Nach dem ersten Laden kann die App offline geöffnet werden.</p><button id="okDialog" class="primary">Alles klar</button></div>

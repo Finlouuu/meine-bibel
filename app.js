@@ -1,25 +1,69 @@
-const books=["1. Mose","2. Mose","Psalmen","Sprüche","Matthäus","Markus","Lukas","Johannes","Römer"];
-const samples={
-"Psalmen":{title:"Ein Psalm des Vertrauens",verses:["Der Herr ist mein Hirte. Nichts wird mir fehlen.","Er lässt mich auf saftigen Wiesen lagern und führt mich zum Ruheplatz am Wasser.","Er gibt mir neue Kraft. Er leitet mich auf sicheren Wegen, weil er sich zu seinem Namen bekennt.","Auch wenn ich durch ein finsteres Tal gehen muss, fürchte ich kein Unglück. Denn du bist bei mir.","Du deckst mir den Tisch vor den Augen meiner Feinde."]},
-"Matthäus":{title:"Sorgt euch nicht",verses:["Macht euch keine Sorgen um euer Leben und darum, was ihr essen oder trinken sollt.","Seht euch die Vögel an: Sie säen nicht, sie ernten nicht und sammeln keine Vorräte.","Euer Vater im Himmel sorgt für sie. Seid ihr ihm nicht viel mehr wert?"]},
-"Johannes":{title:"Jesus gibt Frieden",verses:["Erschreckt nicht und habt keine Angst!","Frieden hinterlasse ich euch; meinen Frieden gebe ich euch."]},
-"1. Mose":{title:"Am Anfang",verses:["Am Anfang schuf Gott Himmel und Erde.","Die Erde war noch leer und dunkel. Aber Gottes Geist schwebte über dem Wasser.","Da sprach Gott: Es werde Licht! Und es wurde Licht."]}
-};
+let bibleData=null;
+let books=["1. Mose","2. Mose","Psalmen","Sprüche","Matthäus","Markus","Lukas","Johannes","Römer"];
 let chapter=1,currentTool="pen",activeCanvas=null,history=[];
 const $=id=>document.getElementById(id);
 const bookSelect=$("bookSelect");
-books.forEach(b=>{let o=document.createElement("option");o.value=b;o.textContent=b;bookSelect.append(o)});
-bookSelect.value="Psalmen";
+const BIBLE_DB="studyBibleLocal", BIBLE_STORE="bible", BIBLE_KEY="imported";
+function openBibleDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(BIBLE_DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(BIBLE_STORE))r.result.createObjectStore(BIBLE_STORE);};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function saveBible(data){const db=await openBibleDb();return new Promise((resolve,reject)=>{const tx=db.transaction(BIBLE_STORE,"readwrite");tx.objectStore(BIBLE_STORE).put(data,BIBLE_KEY);tx.oncomplete=()=>{db.close();resolve();};tx.onerror=()=>{db.close();reject(tx.error);};});}
+async function loadBible(){const db=await openBibleDb();return new Promise((resolve,reject)=>{const tx=db.transaction(BIBLE_STORE,"readonly"),r=tx.objectStore(BIBLE_STORE).get(BIBLE_KEY);r.onsuccess=()=>{db.close();resolve(r.result||null);};r.onerror=()=>{db.close();reject(r.error);};});}
+function populateBooks(){const previous=bookSelect.value;bookSelect.innerHTML="";books.forEach(b=>{const o=document.createElement("option");o.value=b;o.textContent=b;bookSelect.append(o);});bookSelect.value=books.includes(previous)?previous:(books.includes("Psalmen")?"Psalmen":books[0]);}
 function storageKey(canvas){return `studyBible:${bookSelect.value}:${chapter}:${canvas.id}`;}
 function drawText(){
- const b=bookSelect.value, data=samples[b]||samples["Psalmen"];
- $("pageBook").textContent=b.toUpperCase();$("pageChapter").textContent=chapter;$("chapterLabel").textContent=`Kapitel ${chapter}`;$("chapterTitle").textContent=data.title;
- $("bibleText").innerHTML=data.verses.map((v,i)=>`<p class="verse"><sup>${i+1}</sup>${v}</p>`).join("");
- document.querySelectorAll("canvas").forEach(c=>{c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;let ctx=c.getContext("2d");ctx.scale(devicePixelRatio,devicePixelRatio);let saved=localStorage.getItem(storageKey(c));if(saved){let img=new Image();img.onload=()=>ctx.drawImage(img,0,0,c.clientWidth,c.clientHeight);img.src=saved;}});
+ const b=bookSelect.value, chapterData=bibleData?.[b]?.[chapter];
+ $("pageBook").textContent=b.toUpperCase();$("pageChapter").textContent=chapter;$("chapterLabel").textContent=`Kapitel ${chapter}`;
+ $("chapterTitle").textContent=chapterData?.title||"";
+ const verses=chapterData?.verses||[];
+ $("bibleText").innerHTML=verses.map(v=>`<p class="verse"><sup>${v.n}</sup>${escapeHtml(v.text)}</p>`).join("") || '<p class="verse">Bitte importiere deine Bibel-PDF, damit der Text hier erscheint.</p>';
+ const max=Object.keys(bibleData?.[b]||{}).length||1;
+ $("prevChapter").disabled=chapter<=1;$("nextChapter").disabled=chapter>=max;
+ requestAnimationFrame(()=>document.querySelectorAll("canvas").forEach(c=>{const w=c.clientWidth,h=c.clientHeight;c.width=Math.max(1,w*devicePixelRatio);c.height=Math.max(1,h*devicePixelRatio);let ctx=c.getContext("2d");ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);let saved=localStorage.getItem(storageKey(c));if(saved){let img=new Image();img.onload=()=>ctx.drawImage(img,0,0,w,h);img.src=saved;}}));
 }
+function applyBible(data){bibleData=data;books=Object.keys(data);populateBooks();chapter=1;drawText();$("biblePdfStatusIdle").textContent=`Bibel ist eingerichtet: ${books.length} Bücher. Du kannst jetzt direkt im Text schreiben und markieren.`;}
 bookSelect.addEventListener("change",()=>{chapter=1;drawText()});
 $("prevChapter").onclick=()=>{chapter=Math.max(1,chapter-1);drawText()};
-$("nextChapter").onclick=()=>{chapter++;drawText()};
+$("nextChapter").onclick=()=>{const max=Object.keys(bibleData?.[bookSelect.value]||{}).length||1;chapter=Math.min(max,chapter+1);drawText()};
+
+// PDF.js liest die ausgewählte Datei ausschließlich im Browser dieses iPads.
+async function readBiblePdf(file){
+ const progress=$("bibleImportProgress"),status=$("biblePdfStatus"),bar=$("bibleProgressBar");progress.hidden=false;$("biblePdfStatusIdle").hidden=true;
+ const set=(pct,msg)=>{bar.style.width=pct+"%";status.textContent=msg;};
+ set(1,"PDF-Bibliothek wird geladen …");
+ const pdfjs=await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+ pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+ const bytes=await file.arrayBuffer();const pdf=await pdfjs.getDocument({data:bytes}).promise;
+ const chapters=[];let current=null;
+ const marker=/^\s*\/\^\\?\s*(.+?)\s+(\d{1,3})\s*$/;
+ for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+   const page=await pdf.getPage(pageNo),content=await page.getTextContent();
+   const lines=[];for(const item of content.items){if(!item.str||!item.str.trim())continue;const y=Math.round(item.transform[5]);let line=lines.find(x=>Math.abs(x.y-y)<=2);if(!line){line={y,parts:[]};lines.push(line);}line.parts.push({x:item.transform[4],s:item.str});}
+   lines.sort((a,b)=>b.y-a.y);const texts=lines.map(l=>l.parts.sort((a,b)=>a.x-b.x).map(p=>p.s).join(" ").replace(/\s+/g," ").trim());
+   for(let i=0;i<texts.length;i++){
+     const m=texts[i].match(marker);
+     if(m){if(current)chapters.push(current);current={book:m[1].trim(),chapter:Number(m[2]),title:"",body:[]};
+       let t=texts[i+1]||"";if(t&&!/^\d+[,.:]/.test(t)&&!/^\d+\s/.test(t)){current.title=t;i++;}continue;}
+     if(current)current.body.push(texts[i]);
+   }
+   if(pageNo%20===0||pageNo===pdf.numPages)set(3+Math.round(pageNo/pdf.numPages*80),`Lese PDF: Seite ${pageNo} von ${pdf.numPages} …`);
+ }
+ if(current)chapters.push(current);
+ if(!chapters.length)throw new Error("Keine Kapitelüberschriften erkannt. Die PDF hat möglicherweise ein anderes Layout.");
+ const result={};for(const ch of chapters){if(!result[ch.book])result[ch.book]={};const text=ch.body.join(" ").replace(/\s+/g," ");
+   // Verse werden anhand der fortlaufenden Versnummern getrennt. Fußnoten werden ausgelassen.
+   const clean=text;
+   const matches=[];const re=/(?:^|\s)(\d{1,3})\s+(?=[A-Za-zÄÖÜäöüß„"(])/g;let m;while((m=re.exec(clean))!==null)matches.push({n:Number(m[1]),at:m.index+(m[0].length-m[0].trimStart().length)+m[1].length+1});
+   const verses=[];let expected=1;for(let i=0;i<matches.length;i++){const hit=matches[i];if(hit.n!==expected)continue;const next=matches.slice(i+1).find(x=>x.n===expected+1);const end=next?next.at-String(next.n).length-1:clean.length;let v=clean.slice(hit.at,end).trim();v=v.replace(/\s+\d{1,3},\d{1,3}:.*$/," ").replace(/\*/g,"").replace(/\s+/g," ").replace(/\s+([,.;:!?])/g,"$1");if(v)verses.push({n:expected,text:v});expected++;}
+   if(verses.length)result[ch.book][ch.chapter]={title:ch.title,verses};
+ }
+ const usable=Object.fromEntries(Object.entries(result).filter(([b,c])=>Object.keys(c).length));
+ if(Object.keys(usable).length<50)throw new Error(`Es wurden nur ${Object.keys(usable).length} Bücher erkannt. Bitte nicht abbrechen oder die PDF löschen; wir prüfen das Format.`);
+ set(88,"Texte werden lokal auf diesem iPad gespeichert …");await saveBible(usable);set(100,"Fertig! Deine Bibeltexte sind jetzt im Studienbibel-Layout.");applyBible(usable);
+}
+$("importBiblePdf").onclick=()=>$("biblePdfFile").click();
+$("biblePdfFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await readBiblePdf(f);}catch(err){console.error(err);$("biblePdfStatus").textContent="Import fehlgeschlagen: "+(err.message||"Unbekannter Fehler");}e.target.value="";});
+populateBooks();
+loadBible().then(data=>{if(data)applyBible(data);else drawText();}).catch(()=>drawText());
+
 function setupCanvas(canvas){
  const ctx=canvas.getContext("2d",{desynchronized:true});
  let drawing=false,last=null,lastMid=null,activePointerId=null;
@@ -97,22 +141,6 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function savePrayers(){localStorage.setItem("studyBible:prayers",JSON.stringify(prayers));renderPrayers();}
 $("savePrayer").onclick=()=>{let body=$("prayerBody").value.trim();if(!body)return;$("journalStatus").textContent="Gespeichert";prayers.unshift({title:$("prayerTitle").value,body,date:new Date().toLocaleDateString("de-DE")});savePrayers();$("prayerTitle").value="";$("prayerBody").value="";};
 renderPrayers();
-
-// Bibel-PDF privat auf diesem Gerät speichern (IndexedDB, nicht in GitHub-Dateien).
-const PDF_DB="meine-studienbibel-private", PDF_STORE="documents", PDF_KEY="bible-pdf";
-let currentPdfUrl=null;
-function openPdfDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(PDF_DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(PDF_STORE))req.result.createObjectStore(PDF_STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-async function pdfDb(action,value){const db=await openPdfDb();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,"readwrite");const store=tx.objectStore(PDF_STORE);let req;if(action==="put")req=store.put(value,PDF_KEY);else if(action==="delete")req=store.delete(PDF_KEY);else req=store.get(PDF_KEY);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error);};});}
-const pdfInput=$("biblePdfFile"),pdfStatus=$("biblePdfStatus"),openPdfBtn=$("openBiblePdf"),removePdfBtn=$("removeBiblePdf"),pdfDialog=$("biblePdfDialog"),pdfFrame=$("biblePdfFrame");
-function setPdfState(hasPdf,name){openPdfBtn.disabled=!hasPdf;removePdfBtn.disabled=!hasPdf;pdfStatus.textContent=hasPdf?`Auf diesem iPad gespeichert: ${name||"Bibel.pdf"}. Du kannst sie auch offline öffnen.`:"Noch keine Bibel-PDF auf diesem Gerät gespeichert.";}
-async function refreshPdfState(){try{const saved=await pdfDb("get");setPdfState(!!saved,saved?.name);}catch(e){pdfStatus.textContent="Der lokale Speicher konnte nicht geöffnet werden. Bitte prüfe Safari-Einstellungen.";}}
-$("importBiblePdf").onclick=()=>pdfInput.click();
-pdfInput.addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){pdfStatus.textContent="Bitte wähle eine PDF-Datei aus.";return;}pdfStatus.textContent="Die Bibel-PDF wird auf diesem iPad gespeichert …";try{await pdfDb("put",{blob:file,name:file.name,size:file.size,savedAt:new Date().toISOString()});setPdfState(true,file.name);pdfStatus.textContent=`${file.name} wurde privat auf diesem iPad gespeichert. Du kannst sie jetzt auch offline öffnen.`;}catch(err){pdfStatus.textContent="Speichern fehlgeschlagen. Möglicherweise ist nicht genügend Gerätespeicher frei.";}pdfInput.value="";});
-openPdfBtn.onclick=async()=>{try{const saved=await pdfDb("get");if(!saved?.blob){setPdfState(false);return;}if(currentPdfUrl)URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=URL.createObjectURL(saved.blob);pdfFrame.src=currentPdfUrl;pdfDialog.showModal();}catch(e){pdfStatus.textContent="Die gespeicherte PDF konnte nicht geöffnet werden.";}};
-function closePdf(){if(pdfDialog.open)pdfDialog.close();pdfFrame.removeAttribute("src");if(currentPdfUrl){URL.revokeObjectURL(currentPdfUrl);currentPdfUrl=null;}}
-$("closeBiblePdf").onclick=closePdf;pdfDialog.addEventListener("click",e=>{if(e.target===pdfDialog)closePdf();});
-removePdfBtn.onclick=async()=>{if(!confirm("Möchtest du die gespeicherte Bibel-PDF wirklich von diesem iPad entfernen?"))return;try{closePdf();await pdfDb("delete");setPdfState(false);}catch(e){pdfStatus.textContent="Die PDF konnte nicht entfernt werden.";}};
-refreshPdfState();
 
 $("installHelp").onclick=()=>$("installDialog").showModal();$("closeDialog").onclick=$("okDialog").onclick=()=>$("installDialog").close();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
