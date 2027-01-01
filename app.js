@@ -173,7 +173,7 @@ function setupCanvas(canvas){
    history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
    if(currentTool==="marker"){
      markerLayer=document.createElement("canvas");markerLayer.width=canvas.width;markerLayer.height=canvas.height;markerCtx=markerLayer.getContext("2d");
-     markerCtx.strokeStyle=strokeColor();markerCtx.fillStyle=strokeColor();markerCtx.lineWidth=widthFor(last);markerCtx.lineCap="round";markerCtx.lineJoin="round";markerCtx.beginPath();markerCtx.arc(last.x,last.y,Math.max(.8,widthFor(last)/2),0,Math.PI*2);markerCtx.fill();
+     markerCtx.strokeStyle=strokeColor();markerCtx.lineWidth=widthFor(last);markerCtx.lineCap="round";markerCtx.lineJoin="round";
    }else{
      ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.fillStyle=strokeColor();ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.8,widthFor(last)/2),0,Math.PI*2);ctx.fill();
    }
@@ -186,8 +186,8 @@ function setupCanvas(canvas){
  },{passive:false,capture:true});
  const finish=e=>{
    if(!drawing||(e&&e.pointerId!==activePointerId))return;
-   if(last){const target=currentTool==="marker"?markerCtx:ctx;target.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";target.strokeStyle=strokeColor();target.lineWidth=widthFor(last);target.lineCap="round";target.lineJoin="round";target.beginPath();target.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);target.lineTo(last.x,last.y);target.stroke();}
-   if(currentTool==="marker"&&markerLayer){ctx.save();ctx.globalAlpha=.045;ctx.globalCompositeOperation="source-over";ctx.drawImage(markerLayer,0,0);ctx.restore();markerLayer=null;markerCtx=null;}
+   if(last){const target=currentTool==="marker"?markerCtx:ctx;target.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";target.strokeStyle=strokeColor();target.lineWidth=widthFor(last);target.lineCap="round";target.lineJoin="round";target.beginPath();if(lastMid){target.moveTo(lastMid.x,lastMid.y);target.lineTo(last.x,last.y);}else{target.moveTo(last.x-.01,last.y);target.lineTo(last.x+.01,last.y);}target.stroke();}
+   if(currentTool==="marker"&&markerLayer){ctx.save();ctx.globalAlpha=.018;ctx.globalCompositeOperation="source-over";ctx.drawImage(markerLayer,0,0);ctx.restore();markerLayer=null;markerCtx=null;}
    drawing=false;activePointerId=null;last=null;lastMid=null;stablePoint=null;ctx.globalCompositeOperation="source-over";
    try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
  };
