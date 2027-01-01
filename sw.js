@@ -1,4 +1,4 @@
-const CACHE = "studienbibel-v23";
+const CACHE = "studienbibel-v24";
 const ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));

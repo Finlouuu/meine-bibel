@@ -268,3 +268,16 @@ if (fixedToolrail) {
   fixedToolrail.addEventListener("selectstart", e => e.preventDefault());
   fixedToolrail.addEventListener("contextmenu", e => e.preventDefault());
 }
+
+// Verhindert, dass Safari eine alte oder neue Textauswahl im Bibelbereich stehen lässt.
+document.addEventListener("selectionchange",()=>{
+  const sel=window.getSelection();
+  if(!sel||sel.isCollapsed)return;
+  const node=sel.anchorNode;
+  const el=node&&(node.nodeType===1?node:node.parentElement);
+  if(el&&el.closest&&el.closest(".paper")){sel.removeAllRanges();}
+});
+document.querySelectorAll(".paper").forEach(p=>{
+  p.addEventListener("pointerdown",()=>{const sel=window.getSelection();if(sel&&!sel.isCollapsed)sel.removeAllRanges();},{capture:true});
+  p.addEventListener("contextmenu",e=>e.preventDefault());
+});

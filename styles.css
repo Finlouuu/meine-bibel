@@ -65,3 +65,18 @@
   user-select:none !important;
   touch-action:manipulation;
 }
+
+/* Version 24: Keine sichtbare Safari-Textauswahl im gesamten Bibelbereich. */
+html, body, .view, .spread-wrap, .spread, .paper, .paper * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+::selection { background: transparent !important; color: inherit !important; }
+::-moz-selection { background: transparent !important; color: inherit !important; }
+/* Eingabefelder im Gebetstagebuch bleiben normal editierbar. */
+input, textarea, select, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
