@@ -261,3 +261,10 @@ $("backupFile").addEventListener("change",async e=>{
   }
   e.target.value="";
 });
+
+// Verhindert die blaue Safari-Textauswahl in der Werkzeugleiste, ohne Schaltflächen zu blockieren.
+const fixedToolrail = document.getElementById("fixedToolrail");
+if (fixedToolrail) {
+  fixedToolrail.addEventListener("selectstart", e => e.preventDefault());
+  fixedToolrail.addEventListener("contextmenu", e => e.preventDefault());
+}

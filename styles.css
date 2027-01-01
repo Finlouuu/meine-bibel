@@ -51,3 +51,17 @@
 .tools{display:none!important;}
 @media(max-height:650px){.fixed-toolrail{gap:4px;padding:6px;width:88px}.fixed-toolrail .meaning-swatch{min-height:23px;padding:2px 4px}.fixed-toolrail .meaning-swatch i{width:13px;height:13px;flex-basis:13px}.fixed-toolrail .tool{padding:4px 6px}}
 @media(min-width:900px){.fixed-toolrail{right:max(14px,calc((100vw - 1040px)/2 - 105px));}}
+
+/* Version 23: Safari darf die Beschriftungen der festen Werkzeugleiste nicht als Text auswählen. */
+#fixedToolrail, #fixedToolrail *{
+  -webkit-user-select:none !important;
+  user-select:none !important;
+  -webkit-touch-callout:none !important;
+  -webkit-user-drag:none !important;
+}
+#fixedToolrail{ -webkit-tap-highlight-color:transparent; }
+#fixedToolrail button, #fixedToolrail label, #fixedToolrail input{
+  -webkit-user-select:none !important;
+  user-select:none !important;
+  touch-action:manipulation;
+}
