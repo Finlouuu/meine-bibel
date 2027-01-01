@@ -147,7 +147,7 @@ function setupCanvas(canvas){
    if(currentTool==="marker")return Math.max(10,base*3.0);
    return Math.max(1.55,base*(.94+(p.pressure||.5)*.12));
  };
- const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.24):$("inkColor").value;
+ const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.10):$("inkColor").value;
  const paintSample=p=>{
    if(!last){last=p;return;}
    smoothedPressure=smoothedPressure*.72+p.pressure*.28;p.pressure=smoothedPressure;

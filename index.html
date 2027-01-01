@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=15">
   <title>Meine Studienbibel</title>
 </head>
 <body>
@@ -50,30 +50,32 @@
             <p class="prompt">Welche Fragen habe ich?</p>
             <p class="prompt">Was möchte ich mitnehmen?</p>
             <canvas id="marginCanvas" class="ink-layer" aria-label="Freie Schreibfläche für Randnotizen"></canvas>
-            <div class="edge-palette" id="meaningPalette" aria-label="Farben und Bedeutungen">
-              <button class="meaning-swatch active" data-color="#64775a" title="Jesus" aria-label="Jesus" style="--swatch:#64775a"><i></i></button>
-              <button class="meaning-swatch" data-color="#6b91b8" title="Gott" aria-label="Gott" style="--swatch:#6b91b8"><i></i></button>
-              <button class="meaning-swatch" data-color="#d2ad52" title="Verheißung" aria-label="Verheißung" style="--swatch:#d2ad52"><i></i></button>
-              <button class="meaning-swatch" data-color="#927bb4" title="Gebet" aria-label="Gebet" style="--swatch:#927bb4"><i></i></button>
-              <button class="meaning-swatch" data-color="#c97983" title="Liebe" aria-label="Liebe" style="--swatch:#c97983"><i></i></button>
-              <button class="meaning-swatch" data-color="#c88755" title="Auftrag" aria-label="Auftrag" style="--swatch:#c88755"><i></i></button>
-            </div>
+
           </article>
         </div>
       </div>
-      <div class="tools">
-        <div class="toolrow">
-          <button class="tool active" data-tool="pen">✎ Stift</button>
-          <button class="tool" data-tool="marker">▰ Marker</button>
-          <button class="tool" data-tool="eraser">⌫ Radierer</button>
-          <button id="undoBtn" class="tool">↶ Zurück</button>
+      <aside class="fixed-toolrail" id="fixedToolrail" aria-label="Feste Schreibwerkzeuge">
+        <div class="rail-section rail-colors" id="meaningPalette" aria-label="Farben und Bedeutungen">
+          <span class="rail-heading">FARBEN</span>
+          <button class="meaning-swatch active" data-color="#64775a" title="Jesus" aria-label="Jesus" style="--swatch:#64775a"><i></i><span>Jesus</span></button>
+          <button class="meaning-swatch" data-color="#6b91b8" title="Gott" aria-label="Gott" style="--swatch:#6b91b8"><i></i><span>Gott</span></button>
+          <button class="meaning-swatch" data-color="#d2ad52" title="Verheißung" aria-label="Verheißung" style="--swatch:#d2ad52"><i></i><span>Verheißung</span></button>
+          <button class="meaning-swatch" data-color="#927bb4" title="Gebet" aria-label="Gebet" style="--swatch:#927bb4"><i></i><span>Gebet</span></button>
+          <button class="meaning-swatch" data-color="#c97983" title="Liebe" aria-label="Liebe" style="--swatch:#c97983"><i></i><span>Liebe</span></button>
+          <button class="meaning-swatch" data-color="#c88755" title="Auftrag" aria-label="Auftrag" style="--swatch:#c88755"><i></i><span>Auftrag</span></button>
         </div>
-        <div class="toolrow options">
-          <label>Farbe <input id="inkColor" type="color" value="#64775a"></label>
-          <label>Stärke <input id="inkWidth" type="range" min="1" max="18" value="3"></label>
-          <span id="saveStatus" class="save-status">Automatisch gespeichert</span>
+        <div class="rail-divider"></div>
+        <div class="rail-section rail-tools">
+          <span class="rail-heading">WERKZEUGE</span>
+          <button class="tool active" data-tool="pen">✎ <span>Stift</span></button>
+          <button class="tool" data-tool="marker">▰ <span>Marker</span></button>
+          <button class="tool" data-tool="eraser">⌫ <span>Radierer</span></button>
+          <button id="undoBtn" class="tool">↶ <span>Zurück</span></button>
         </div>
-      </div>
+        <label class="rail-strength">Stärke <input id="inkWidth" type="range" min="1" max="18" value="3"></label>
+        <input id="inkColor" type="color" value="#64775a" aria-label="Eigene Stiftfarbe">
+        <span id="saveStatus" class="save-status">Gespeichert</span>
+      </aside>
     </section>
 
     <section id="journalView" class="view">
@@ -114,6 +116,6 @@
   <dialog id="installDialog">
     <div class="dialog-inner"><button id="closeDialog" class="close">×</button><h2>Auf dem Home-Bildschirm ablegen</h2><p>In Safari auf das <strong>Teilen-Symbol</strong> tippen und anschließend <strong>„Zum Home-Bildschirm“</strong> wählen. Nach dem ersten Laden kann die App offline geöffnet werden.</p><button id="okDialog" class="primary">Alles klar</button></div>
   </dialog>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
