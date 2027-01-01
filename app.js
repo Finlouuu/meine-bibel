@@ -136,7 +136,7 @@ loadBible().then(data=>{if(data)applyBible(data);else{restoreReadingPosition();d
 
 function setupCanvas(canvas){
  const ctx=canvas.getContext("2d",{desynchronized:true,alpha:true});
- let drawing=false,last=null,lastMid=null,activePointerId=null,smoothedPressure=.5,stablePoint=null,markerLayer=null,markerCtx=null;
+ let drawing=false,last=null,lastMid=null,activePointerId=null,smoothedPressure=.5,stablePoint=null,markerLayer=null,markerCtx=null,markerPoints=[];
  const point=e=>{
    const r=canvas.getBoundingClientRect();
    return {x:e.clientX-r.left,y:e.clientY-r.top,pressure:e.pressure>0?e.pressure:.5};
@@ -158,22 +158,25 @@ function setupCanvas(canvas){
    stablePoint={x:p.x,y:p.y};
    smoothedPressure=smoothedPressure*.72+p.pressure*.28;p.pressure=smoothedPressure;
    const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
-   const target=currentTool==="marker"?markerCtx:ctx;
-   target.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   target.strokeStyle=strokeColor();target.lineWidth=widthFor(p);target.lineCap="round";target.lineJoin="round";
-   target.beginPath();target.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
-   target.quadraticCurveTo(last.x,last.y,mid.x,mid.y);target.stroke();
+   if(currentTool==="marker"){
+     markerPoints.push({x:p.x,y:p.y});
+   }else{
+     ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
+     ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(p);ctx.lineCap="round";ctx.lineJoin="round";
+     ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
+     ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.stroke();
+   }
    last=p;lastMid=mid;
  };
  canvas.addEventListener("pointerdown",e=>{
    if(e.pointerType==="touch")return;
    e.preventDefault();e.stopImmediatePropagation();
    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;stablePoint={x:last.x,y:last.y};smoothedPressure=last.pressure;
+   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;stablePoint={x:last.x,y:last.y};smoothedPressure=last.pressure;markerPoints=[];
    history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
    if(currentTool==="marker"){
      markerLayer=document.createElement("canvas");markerLayer.width=canvas.width;markerLayer.height=canvas.height;markerCtx=markerLayer.getContext("2d");
-     markerCtx.strokeStyle=strokeColor();markerCtx.lineWidth=widthFor(last);markerCtx.lineCap="round";markerCtx.lineJoin="round";
+     markerCtx.strokeStyle=strokeColor();markerCtx.lineWidth=widthFor(last);markerCtx.lineCap="round";markerCtx.lineJoin="round";markerPoints.push({x:last.x,y:last.y});
    }else{
      ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.fillStyle=strokeColor();ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.8,widthFor(last)/2),0,Math.PI*2);ctx.fill();
    }
@@ -186,8 +189,8 @@ function setupCanvas(canvas){
  },{passive:false,capture:true});
  const finish=e=>{
    if(!drawing||(e&&e.pointerId!==activePointerId))return;
-   if(last){const target=currentTool==="marker"?markerCtx:ctx;target.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";target.strokeStyle=strokeColor();target.lineWidth=widthFor(last);target.lineCap="round";target.lineJoin="round";target.beginPath();if(lastMid){target.moveTo(lastMid.x,lastMid.y);target.lineTo(last.x,last.y);}else{target.moveTo(last.x-.01,last.y);target.lineTo(last.x+.01,last.y);}target.stroke();}
-   if(currentTool==="marker"&&markerLayer){ctx.save();ctx.globalAlpha=.018;ctx.globalCompositeOperation="source-over";ctx.drawImage(markerLayer,0,0);ctx.restore();markerLayer=null;markerCtx=null;}
+   if(last&&currentTool!=="marker"){ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();if(lastMid){ctx.moveTo(lastMid.x,lastMid.y);ctx.lineTo(last.x,last.y);}else{ctx.moveTo(last.x-.01,last.y);ctx.lineTo(last.x+.01,last.y);}ctx.stroke();}
+   if(currentTool==="marker"&&markerLayer&&markerPoints.length){markerCtx.clearRect(0,0,markerLayer.width,markerLayer.height);markerCtx.beginPath();markerCtx.moveTo(markerPoints[0].x,markerPoints[0].y);for(let i=1;i<markerPoints.length-1;i++){const mid={x:(markerPoints[i].x+markerPoints[i+1].x)/2,y:(markerPoints[i].y+markerPoints[i+1].y)/2};markerCtx.quadraticCurveTo(markerPoints[i].x,markerPoints[i].y,mid.x,mid.y);}const end=markerPoints[markerPoints.length-1];markerCtx.lineTo(end.x,end.y);markerCtx.strokeStyle=strokeColor();markerCtx.lineWidth=Math.max(10,Number($("inkWidth").value)*3);markerCtx.lineCap="butt";markerCtx.lineJoin="round";markerCtx.stroke();ctx.save();ctx.globalAlpha=.08;ctx.globalCompositeOperation="source-over";ctx.drawImage(markerLayer,0,0);ctx.restore();markerLayer=null;markerCtx=null;markerPoints=[];}
    drawing=false;activePointerId=null;last=null;lastMid=null;stablePoint=null;ctx.globalCompositeOperation="source-over";
    try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
  };
