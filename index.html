@@ -50,19 +50,18 @@
             <p class="prompt">Welche Fragen habe ich?</p>
             <p class="prompt">Was möchte ich mitnehmen?</p>
             <canvas id="marginCanvas" class="ink-layer" aria-label="Freie Schreibfläche für Randnotizen"></canvas>
+            <div class="edge-palette" id="meaningPalette" aria-label="Farben und Bedeutungen">
+              <button class="meaning-swatch active" data-color="#64775a" title="Jesus" aria-label="Jesus" style="--swatch:#64775a"><i></i></button>
+              <button class="meaning-swatch" data-color="#6b91b8" title="Gott" aria-label="Gott" style="--swatch:#6b91b8"><i></i></button>
+              <button class="meaning-swatch" data-color="#d2ad52" title="Verheißung" aria-label="Verheißung" style="--swatch:#d2ad52"><i></i></button>
+              <button class="meaning-swatch" data-color="#927bb4" title="Gebet" aria-label="Gebet" style="--swatch:#927bb4"><i></i></button>
+              <button class="meaning-swatch" data-color="#c97983" title="Liebe" aria-label="Liebe" style="--swatch:#c97983"><i></i></button>
+              <button class="meaning-swatch" data-color="#c88755" title="Auftrag" aria-label="Auftrag" style="--swatch:#c88755"><i></i></button>
+            </div>
           </article>
         </div>
       </div>
       <div class="tools">
-        <div class="palette-heading" style="display:block!important;visibility:visible!important;opacity:1!important;text-align:center;font-size:11px;font-weight:700;letter-spacing:1.2px;color:#686657;margin:8px 0;">FARBEN &amp; BEDEUTUNG</div>
-        <div class="meaning-palette" id="meaningPalette" style="display:flex!important;visibility:visible!important;opacity:1!important;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin:0 auto 10px;padding:4px;">
-          <button class="meaning-swatch active" data-color="#64775a" title="Jesus" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#64775a;"></i><span>Jesus</span></button>
-          <button class="meaning-swatch" data-color="#6b91b8" title="Gott" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#6b91b8;"></i><span>Gott</span></button>
-          <button class="meaning-swatch" data-color="#d2ad52" title="Verheißungen" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#d2ad52;"></i><span>Verheißung</span></button>
-          <button class="meaning-swatch" data-color="#927bb4" title="Gebet" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#927bb4;"></i><span>Gebet</span></button>
-          <button class="meaning-swatch" data-color="#c97983" title="Liebe" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#c97983;"></i><span>Liebe</span></button>
-          <button class="meaning-swatch" data-color="#c88755" title="Auftrag" style="display:flex!important;visibility:visible!important;opacity:1!important;align-items:center;gap:5px;border:1px solid #d8d3c6;border-radius:18px;background:#fffdf7;padding:6px 9px;color:#555;font:12px sans-serif;"><i style="display:inline-block!important;width:16px;height:16px;min-width:16px;border-radius:50%;background:#c88755;"></i><span>Auftrag</span></button>
-        </div>
         <div class="toolrow">
           <button class="tool active" data-tool="pen">✎ Stift</button>
           <button class="tool" data-tool="marker">▰ Marker</button>
@@ -115,6 +114,6 @@
   <dialog id="installDialog">
     <div class="dialog-inner"><button id="closeDialog" class="close">×</button><h2>Auf dem Home-Bildschirm ablegen</h2><p>In Safari auf das <strong>Teilen-Symbol</strong> tippen und anschließend <strong>„Zum Home-Bildschirm“</strong> wählen. Nach dem ersten Laden kann die App offline geöffnet werden.</p><button id="okDialog" class="primary">Alles klar</button></div>
   </dialog>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

@@ -49,10 +49,14 @@ function migrateBookAnnotations(){
    localStorage.removeItem(key);
  }
 }
-function applyBible(data){bibleData=normalizeBibleBooks(data);books=Object.keys(bibleData);migrateBookAnnotations();populateBooks();chapter=1;drawText();$("biblePdfStatusIdle").textContent=`Bibel ist eingerichtet: ${books.length} Bücher. Du kannst jetzt direkt im Text schreiben und markieren.`;}
-bookSelect.addEventListener("change",()=>{chapter=1;drawText()});
-$("prevChapter").onclick=()=>{chapter=Math.max(1,chapter-1);drawText()};
-$("nextChapter").onclick=()=>{const max=Object.keys(bibleData?.[bookSelect.value]||{}).length||1;chapter=Math.min(max,chapter+1);drawText()};
+const READING_KEY="studyBible:readingPosition";
+function readReadingPosition(){try{return JSON.parse(localStorage.getItem(READING_KEY)||"{}")}catch(_){return {}}}
+function saveReadingPosition(){const state=readReadingPosition();state.book=bookSelect.value;state.chapter=chapter;state.perBook=state.perBook||{};if(bookSelect.value)state.perBook[bookSelect.value]=chapter;localStorage.setItem(READING_KEY,JSON.stringify(state));}
+function restoreReadingPosition(){const state=readReadingPosition();if(state.book&&books.includes(state.book))bookSelect.value=state.book;const perBook=state.perBook||{};const wanted=Number(perBook[bookSelect.value]||state.chapter||1);const max=Object.keys(bibleData?.[bookSelect.value]||{}).length||1;chapter=Math.max(1,Math.min(max,wanted));}
+function applyBible(data){bibleData=normalizeBibleBooks(data);books=Object.keys(bibleData);migrateBookAnnotations();populateBooks();restoreReadingPosition();drawText();$("biblePdfStatusIdle").textContent=`Bibel ist eingerichtet: ${books.length} Bücher. Du kannst jetzt direkt im Text schreiben und markieren.`;}
+bookSelect.addEventListener("change",()=>{const state=readReadingPosition();state.perBook=state.perBook||{};if(state.book)state.perBook[state.book]=chapter;chapter=Number(state.perBook[bookSelect.value]||1);state.book=bookSelect.value;state.chapter=chapter;state.perBook[bookSelect.value]=chapter;localStorage.setItem(READING_KEY,JSON.stringify(state));drawText();});
+$("prevChapter").onclick=()=>{chapter=Math.max(1,chapter-1);drawText();saveReadingPosition()};
+$("nextChapter").onclick=()=>{const max=Object.keys(bibleData?.[bookSelect.value]||{}).length||1;chapter=Math.min(max,chapter+1);drawText();saveReadingPosition()};
 
 // PDF.js liest die ausgewählte Datei ausschließlich im Browser dieses iPads.
 // Textteile werden anhand ihrer PDF-Position verbunden: so entstehen keine
@@ -128,65 +132,53 @@ async function readBiblePdf(file){
 $("importBiblePdf").onclick=()=>$("biblePdfFile").click();
 $("biblePdfFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{await readBiblePdf(f);}catch(err){console.error(err);$("biblePdfStatus").textContent="Import fehlgeschlagen: "+(err.message||"Unbekannter Fehler");}e.target.value="";});
 populateBooks();
-loadBible().then(data=>{if(data)applyBible(data);else drawText();}).catch(()=>drawText());
+loadBible().then(data=>{if(data)applyBible(data);else{restoreReadingPosition();drawText();}}).catch(()=>{restoreReadingPosition();drawText();});
 
 function setupCanvas(canvas){
  const ctx=canvas.getContext("2d",{desynchronized:true,alpha:true});
- let drawing=false,last=null,lastMid=null,activePointerId=null;
+ let drawing=false,last=null,lastMid=null,activePointerId=null,smoothedPressure=.5;
  const point=e=>{
    const r=canvas.getBoundingClientRect();
    return {x:e.clientX-r.left,y:e.clientY-r.top,pressure:e.pressure>0?e.pressure:.5};
  };
  const widthFor=p=>{
    const base=Number($("inkWidth").value);
-   if(currentTool==="eraser")return Math.max(10,base*4.5);
-   if(currentTool==="marker")return Math.max(5,base*1.8);
-   // Weniger starke Druckschwankungen ergeben auf dem iPad gleichmäßigere Linien.
-   return Math.max(1.35,base*(.88+(p.pressure||.5)*.24));
+   if(currentTool==="eraser")return Math.max(12,base*4.8);
+   if(currentTool==="marker")return Math.max(10,base*3.0);
+   return Math.max(1.55,base*(.94+(p.pressure||.5)*.12));
  };
- const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.075):$("inkColor").value;
+ const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.24):$("inkColor").value;
  const paintSample=p=>{
    if(!last){last=p;return;}
+   smoothedPressure=smoothedPressure*.72+p.pressure*.28;p.pressure=smoothedPressure;
    const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(p);
-   ctx.lineCap="round";ctx.lineJoin="round";
-   ctx.beginPath();
-   ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
-   // Quadratische Bézier-Kurve verbindet die Mittelpunkte weich und glättet Bögen.
-   ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);
-   ctx.stroke();
+   ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(p);ctx.lineCap="round";ctx.lineJoin="round";
+   ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);
+   ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y);ctx.stroke();
    last=p;lastMid=mid;
  };
  canvas.addEventListener("pointerdown",e=>{
    if(e.pointerType==="touch")return;
-   e.preventDefault();e.stopPropagation();
+   e.preventDefault();e.stopImmediatePropagation();
    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;
+   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;smoothedPressure=last.pressure;
    history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
-   ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-   ctx.fillStyle=strokeColor();ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.7,widthFor(last)/2),0,Math.PI*2);ctx.fill();
- },{passive:false});
+   ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.fillStyle=strokeColor();ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.8,widthFor(last)/2),0,Math.PI*2);ctx.fill();
+ },{passive:false,capture:true});
  canvas.addEventListener("pointermove",e=>{
    if(!drawing||e.pointerId!==activePointerId)return;
-   e.preventDefault();e.stopPropagation();
+   e.preventDefault();e.stopImmediatePropagation();
    const events=typeof e.getCoalescedEvents==="function"?e.getCoalescedEvents():[e];
    for(const sample of events)paintSample(point(sample));
- },{passive:false});
+ },{passive:false,capture:true});
  const finish=e=>{
    if(!drawing||(e&&e.pointerId!==activePointerId))return;
-   if(last){
-     ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
-     ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";
-     ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);ctx.lineTo(last.x,last.y);ctx.stroke();
-   }
+   if(last){ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);ctx.lineTo(last.x,last.y);ctx.stroke();}
    drawing=false;activePointerId=null;last=null;lastMid=null;ctx.globalCompositeOperation="source-over";
-   try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}
-   catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
+   try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
  };
- canvas.addEventListener("pointerup",finish);
- canvas.addEventListener("pointercancel",finish);
- canvas.addEventListener("lostpointercapture",finish);
+ canvas.addEventListener("pointerup",finish,{capture:true});canvas.addEventListener("pointercancel",finish,{capture:true});canvas.addEventListener("lostpointercapture",finish,{capture:true});
 }
 function hexToRgba(hex,a){let n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
 document.querySelectorAll("canvas").forEach(setupCanvas);
@@ -202,10 +194,10 @@ $("undoBtn").onclick=()=>{if(!activeCanvas)return;const ctx=activeCanvas.getCont
 document.querySelectorAll("canvas").forEach(c=>c.addEventListener("pointerdown",()=>activeCanvas=c));
 document.querySelectorAll(".navitem").forEach(btn=>btn.onclick=()=>{document.querySelectorAll(".navitem").forEach(x=>x.classList.toggle("selected",x===btn));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===btn.dataset.view));});
 let prayers=JSON.parse(localStorage.getItem("studyBible:prayers")||"[]");
-function renderPrayers(){$("prayerList").innerHTML=prayers.map((p,i)=>`<article class="prayer-entry"><strong>${escapeHtml(p.title||"Mein Gebet")}</strong><small> · ${p.date}</small><p>${escapeHtml(p.body)}</p><button class="tool" data-delete="${i}">Löschen</button></article>`).join("");document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{prayers.splice(Number(b.dataset.delete),1);savePrayers();});}
+function renderPrayers(){$("prayerList").innerHTML=prayers.map((p,i)=>{const date=p.createdAt?new Date(p.createdAt).toLocaleString("de-DE",{dateStyle:"long",timeStyle:"short"}):p.date||"Ohne Datum";return `<article class="prayer-entry"><strong>${escapeHtml(p.title||"Mein Gebet")}</strong><small> · ${escapeHtml(date)}</small><p>${escapeHtml(p.body)}</p><button class="tool" data-delete="${i}">Löschen</button></article>`;}).join("");document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{prayers.splice(Number(b.dataset.delete),1);savePrayers();});}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function savePrayers(){localStorage.setItem("studyBible:prayers",JSON.stringify(prayers));renderPrayers();}
-$("savePrayer").onclick=()=>{let body=$("prayerBody").value.trim();if(!body)return;$("journalStatus").textContent="Gespeichert";prayers.unshift({title:$("prayerTitle").value,body,date:new Date().toLocaleDateString("de-DE")});savePrayers();$("prayerTitle").value="";$("prayerBody").value="";};
+$("savePrayer").onclick=()=>{let body=$("prayerBody").value.trim();if(!body)return;$("journalStatus").textContent="Gespeichert";prayers.unshift({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),title:$("prayerTitle").value.trim(),body,createdAt:new Date().toISOString(),date:new Date().toLocaleDateString("de-DE")});savePrayers();$("prayerTitle").value="";$("prayerBody").value="";};
 renderPrayers();
 
 $("installHelp").onclick=()=>$("installDialog").showModal();$("closeDialog").onclick=$("okDialog").onclick=()=>$("installDialog").close();
