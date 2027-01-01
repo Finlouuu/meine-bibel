@@ -136,7 +136,7 @@ loadBible().then(data=>{if(data)applyBible(data);else{restoreReadingPosition();d
 
 function setupCanvas(canvas){
  const ctx=canvas.getContext("2d",{desynchronized:true,alpha:true});
- let drawing=false,last=null,lastMid=null,activePointerId=null,smoothedPressure=.5;
+ let drawing=false,last=null,lastMid=null,activePointerId=null,smoothedPressure=.5,stablePoint=null;
  const point=e=>{
    const r=canvas.getBoundingClientRect();
    return {x:e.clientX-r.left,y:e.clientY-r.top,pressure:e.pressure>0?e.pressure:.5};
@@ -147,9 +147,14 @@ function setupCanvas(canvas){
    if(currentTool==="marker")return Math.max(10,base*3.0);
    return Math.max(1.55,base*(.94+(p.pressure||.5)*.12));
  };
- const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.10):$("inkColor").value;
+ const strokeColor=()=>currentTool==="marker"?hexToRgba($("inkColor").value,.025):$("inkColor").value;
  const paintSample=p=>{
    if(!last){last=p;return;}
+   // Marker uses stronger positional stabilization to reduce wobbly strokes.
+   if(currentTool==="marker"&&stablePoint){
+     p={...p,x:stablePoint.x+(p.x-stablePoint.x)*.42,y:stablePoint.y+(p.y-stablePoint.y)*.42};
+   }
+   stablePoint={x:p.x,y:p.y};
    smoothedPressure=smoothedPressure*.72+p.pressure*.28;p.pressure=smoothedPressure;
    const mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";
@@ -162,7 +167,7 @@ function setupCanvas(canvas){
    if(e.pointerType==="touch")return;
    e.preventDefault();e.stopImmediatePropagation();
    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
-   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;smoothedPressure=last.pressure;
+   drawing=true;activePointerId=e.pointerId;activeCanvas=canvas;last=point(e);lastMid=null;stablePoint={x:last.x,y:last.y};smoothedPressure=last.pressure;
    history.push(ctx.getImageData(0,0,canvas.width,canvas.height));
    ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.fillStyle=strokeColor();ctx.beginPath();ctx.arc(last.x,last.y,Math.max(.8,widthFor(last)/2),0,Math.PI*2);ctx.fill();
  },{passive:false,capture:true});
@@ -175,7 +180,7 @@ function setupCanvas(canvas){
  const finish=e=>{
    if(!drawing||(e&&e.pointerId!==activePointerId))return;
    if(last){ctx.globalCompositeOperation=currentTool==="eraser"?"destination-out":"source-over";ctx.strokeStyle=strokeColor();ctx.lineWidth=widthFor(last);ctx.lineCap="round";ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(lastMid?lastMid.x:last.x,lastMid?lastMid.y:last.y);ctx.lineTo(last.x,last.y);ctx.stroke();}
-   drawing=false;activePointerId=null;last=null;lastMid=null;ctx.globalCompositeOperation="source-over";
+   drawing=false;activePointerId=null;last=null;lastMid=null;stablePoint=null;ctx.globalCompositeOperation="source-over";
    try{localStorage.setItem(storageKey(canvas),canvas.toDataURL("image/png"));$("saveStatus").textContent="Gespeichert ✓";}catch(err){$("saveStatus").textContent="Speicher voll – bitte Sicherung erstellen";}
  };
  canvas.addEventListener("pointerup",finish,{capture:true});canvas.addEventListener("pointercancel",finish,{capture:true});canvas.addEventListener("lostpointercapture",finish,{capture:true});
