@@ -80,3 +80,25 @@ input, textarea, select, [contenteditable="true"] {
   user-select: text !important;
   -webkit-touch-callout: default;
 }
+
+
+/* Version 25: Auch die feste untere Navigation darf beim Apple-Pencil-Schreiben nicht als Text ausgewählt werden. */
+.bottomnav, .bottomnav *, .navitem, .navitem * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+}
+.bottomnav { -webkit-tap-highlight-color: transparent; }
+.navitem { touch-action: manipulation; }
+
+/* Version 26: Navigationstexte als CSS-Pseudoelemente statt auswählbarem Text. */
+.bottomnav .navitem { -webkit-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important; }
+.bottomnav .navitem::before { display:block; font-size:22px; line-height:1.15; }
+.bottomnav .navitem::after { display:block; font:10px 'DM Sans',sans-serif; line-height:1.2; }
+.bottomnav .nav-bible::before { content:"▤"; }
+.bottomnav .nav-bible::after { content:"Bibel"; }
+.bottomnav .nav-prayers::before { content:"♡"; }
+.bottomnav .nav-prayers::after { content:"Gebete"; }
+.bottomnav .nav-community::before { content:"☼"; }
+.bottomnav .nav-community::after { content:"Gemeinschaft"; }
